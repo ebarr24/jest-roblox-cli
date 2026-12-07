@@ -77,7 +77,16 @@ const BOOTSTRAP_SEND_LINES = [
  */
 const BOOTSTRAP_SIDE_CHANNEL_LINES = [
 	"local sideChannelSet, sideChannelError = pcall(function()",
-	`\tReplicatedStorage:SetAttribute("${RUN_SIDE_CHANNEL_ATTRIBUTE}", HttpService:JSONEncode({ payload = payload, requestId = REQUEST_ID, url = URL }))`,
+	"\tlocal encoded = HttpService:JSONEncode({ payload = payload, requestId = REQUEST_ID, url = URL })",
+	// A game script's string attribute is capped at 50 characters and the
+	// payload is longer, so the side channel travels in a StringValue.
+	`\tlocal carrier = ReplicatedStorage:FindFirstChild("${RUN_SIDE_CHANNEL_ATTRIBUTE}")`,
+	'\tif carrier == nil or not carrier:IsA("StringValue") then',
+	'\t\tcarrier = Instance.new("StringValue")',
+	`\t\tcarrier.Name = "${RUN_SIDE_CHANNEL_ATTRIBUTE}"`,
+	"\t\tcarrier.Parent = ReplicatedStorage",
+	"\tend",
+	"\t(carrier :: StringValue).Value = encoded",
 	"end)",
 	"if not sideChannelSet then",
 	'\tprint("studio-cli: failed to set the run side channel: " .. tostring(sideChannelError))',

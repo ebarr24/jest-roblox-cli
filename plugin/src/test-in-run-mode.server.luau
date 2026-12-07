@@ -11,6 +11,32 @@ local RUNNING_POLL_SECONDS = 0.05
 -- Mirrors `src/backends/studio-cli.ts`.
 local SIDE_CHANNEL_ATTRIBUTE = "JestRobloxRunSideChannel"
 
+-- The bootstrap writes the side channel into a StringValue, since a game
+-- script's string attribute is capped at 50 characters; the attribute is still
+-- read, for a host that sets it.
+local function readSideChannel(): string?
+	local carrier = ReplicatedStorage:FindFirstChild(SIDE_CHANNEL_ATTRIBUTE)
+	if carrier ~= nil and carrier:IsA("StringValue") and carrier.Value ~= "" then
+		return carrier.Value
+	end
+
+	local attribute = ReplicatedStorage:GetAttribute(SIDE_CHANNEL_ATTRIBUTE)
+	if typeof(attribute) == "string" then
+		return attribute
+	end
+
+	return nil
+end
+
+local function clearSideChannel(): ()
+	local carrier = ReplicatedStorage:FindFirstChild(SIDE_CHANNEL_ATTRIBUTE)
+	if carrier ~= nil and carrier:IsA("StringValue") then
+		carrier:Destroy()
+	end
+
+	ReplicatedStorage:SetAttribute(SIDE_CHANNEL_ATTRIBUTE, nil)
+end
+
 local function waitUntilRunning(): boolean
 	local deadline = os.clock() + RUNNING_WAIT_SECONDS
 	while not RunService:IsRunning() do
@@ -30,7 +56,7 @@ if not RunService:IsRunning() then
 	end
 
 	if not waitUntilRunning() then
-		if typeof(ReplicatedStorage:GetAttribute(SIDE_CHANNEL_ATTRIBUTE)) == "string" then
+		if readSideChannel() ~= nil then
 			warn(
 				"[jest-roblox] the play server did not start running within "
 					.. tostring(RUNNING_WAIT_SECONDS)
@@ -103,7 +129,7 @@ local NIL_RELAY_WAIT_SECONDS = 60
 local ARGS_WAIT_SECONDS = 5
 
 local sideChannel: any = nil
-local rawSideChannel = ReplicatedStorage:GetAttribute(SIDE_CHANNEL_ATTRIBUTE)
+local rawSideChannel = readSideChannel()
 if typeof(rawSideChannel) == "string" then
 	local decodeOk, decoded = pcall(HttpService.JSONDecode, HttpService, rawSideChannel)
 	if decodeOk and typeof(decoded) == "table" then
@@ -250,7 +276,7 @@ end
 -- Claim the run before doing anything that takes time, so the copies that
 -- cannot serve it stand down rather than answering in our place.
 ReplicatedStorage:SetAttribute(RUN_CLAIM_ATTRIBUTE, PROTOCOL_VERSION)
-ReplicatedStorage:SetAttribute(SIDE_CHANNEL_ATTRIBUTE, nil)
+clearSideChannel()
 
 local loadStringEnabled = pcall(function()
 	loadstring("return true")

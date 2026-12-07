@@ -173,12 +173,20 @@ describe("protocol version parity", () => {
 		expect(runModeSource).toContain(fragment);
 	});
 
-	it("should hand the studio-cli bootstrap payload over the attribute the runner reads", () => {
-		expect.assertions(1);
+	it("should hand the studio-cli bootstrap payload over the StringValue the runner reads", () => {
+		expect.assertions(2);
 
 		const { bootstrap } = writeBootstrap();
 
-		expect(bootstrap).toContain('ReplicatedStorage:SetAttribute("JestRobloxRunSideChannel",');
+		expect(bootstrap).toContain('carrier.Name = "JestRobloxRunSideChannel"');
+		expect(bootstrap).not.toContain('SetAttribute("JestRobloxRunSideChannel"');
+	});
+
+	it("should read the side channel from the StringValue the bootstrap writes", () => {
+		expect.assertions(2);
+
+		expect(runModeSource).toContain('carrier:IsA("StringValue")');
+		expect(runModeSource).toContain("clearSideChannel()");
 	});
 
 	it("should use one protocol version across both Studio backends", () => {

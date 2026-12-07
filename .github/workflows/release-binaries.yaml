@@ -1,18 +1,21 @@
 name: Release binaries
 
 on:
+  push:
+    tags:
+      - "v*-sidechannel*"
   workflow_dispatch:
     inputs:
       tag:
         description: Existing release tag (for example v0.4.10)
-        required: true
+        required: false
         type: string
 
 permissions:
   contents: write
 
 concurrency:
-  group: release-binaries-${{ inputs.tag }}
+  group: release-binaries-${{ inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -24,7 +27,7 @@ jobs:
       ARCHIVE: ${{ matrix.archive }}
       BINARY: ${{ matrix.binary }}
       GH_REPO: ${{ github.repository }}
-      RELEASE_TAG: ${{ inputs.tag }}
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
     runs-on: ${{ matrix.os }}
     steps:
       - env:
@@ -47,7 +50,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          ref: refs/tags/${{ inputs.tag }}
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
 
       - if: steps.asset.outputs.exists == 'false'
         uses: jdx/mise-action@3c2e0cf82a5b2e5249f0d3635a4d83d0ae861518
